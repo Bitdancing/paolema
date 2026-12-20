@@ -56,6 +56,9 @@
 @media(max-height:550px){.game{min-height:0}.weather,.relax-card{display:none}.scene-switcher{top:62px}.action-dock{bottom:6px;height:60px}.action-btn{height:49px}.right-rail,.mobile-joystick{bottom:76px}}
 .egg-thought{border-radius:18px;font-size:14px;transition:opacity .15s;transform:none;min-height:39px;padding:10px 16px;max-width:95vw}
 .egg-thought.visible{transform:none}.egg-thought strong{font-size:14px}.egg-thought:after{left:var(--tail)}
+html,body,.game{overflow:clip;overflow-anchor:none}
+.game{position:fixed;inset:0}
+.egg-thought:not(.visible){visibility:hidden;left:0!important;top:0!important}
 #world{touch-action:none}
 .collection-chip{display:flex;top:auto;bottom:35px;left:28px;font-size:13px;padding:11px 14px;background:#201d38cb}
 .collection-chip svg{width:18px;height:18px;color:#ffe495}
