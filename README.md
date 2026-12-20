@@ -1,5 +1,7 @@
 # 泡了吗
 
+[在线试玩](https://bitdancing.github.io/paolema/)
+
 一款单人 3D 温泉小游戏。用支持 WebGL 的 Chrome 或 Edge 打开 `index.html` 即可游玩。无需注册、登录或安装依赖。
 
 ## 怎么玩
