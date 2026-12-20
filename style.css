@@ -110,5 +110,6 @@ html,body,.game{overflow:clip;overflow-anchor:none}
 .weather{z-index:4}
 @media(min-width:761px){.scene-switcher{top:50%;max-width:145px}.scene-tab{width:100%}}
 @media(max-width:900px){.scene-switcher{top:70px}.weather{top:114px}}
+@media(max-width:900px){.plaza-weather{display:none}}
 
 

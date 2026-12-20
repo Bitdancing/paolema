@@ -558,6 +558,7 @@ function setScene(k){
  }
  $('#roomTitle').textContent=s.title;$('#roomSubtitle').textContent=s.subtitle;
  $('#weatherText').textContent=s.title;$('.weather span:last-child').textContent=sceneActions[k][2];
+ $('.weather').classList.toggle('plaza-weather',k==='plaza');
  $$('.scene-tab').forEach(b=>b.classList.toggle('active',b.dataset.scene===k));
  $('.action-btn[data-action=soak] span:last-child').textContent=sceneActions[k][0];
  actor.position.set(0,.5,0);if(data.sound&&audioReady)startAudio();
