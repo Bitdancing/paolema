@@ -60,6 +60,8 @@ html,body,.game{overflow:clip;overflow-anchor:none}
 .game{position:fixed;inset:0}
 .egg-thought:not(.visible){visibility:hidden;left:0!important;top:0!important}
 #world{touch-action:none}
+.brand-copy b{font-family:'STKaiti','KaiTi','Microsoft YaHei',serif;font-weight:900;font-style:italic;letter-spacing:5px;text-shadow:0 2px 0 #37233d,0 0 14px #f2d9a766;transform:skew(-7deg) rotate(-2deg)}
+.brand-copy small{font-family:'STKaiti','KaiTi',serif;letter-spacing:2px}
 .collection-chip{display:flex;top:auto;bottom:35px;left:28px;font-size:13px;padding:11px 14px;background:#201d38cb}
 .collection-chip svg{width:18px;height:18px;color:#ffe495}
 .souvenir{display:flex;align-items:center;gap:16px;width:100%;color:#82786b;text-align:left;background:none;border-top:1px solid #0001;padding:18px 4px}
@@ -70,5 +72,43 @@ html,body,.game{overflow:clip;overflow-anchor:none}
 .mini-egg.person,.ticket-illustration.person{border-radius:48%;border-top:6px solid #523122}
 @media(max-width:900px){.collection-chip{left:13px;bottom:185px;padding:6px 9px;gap:5px;font-size:11px}.collection-chip span{display:none}.egg-thought strong{font-size:12px}}
 @media(max-height:550px){.collection-chip{bottom:58px;left:14px}.mobile-joystick{bottom:100px}}
+#roomPlay:not([hidden]){position:absolute;left:50%;transform:translateX(-50%);bottom:121px;display:flex;align-items:center;gap:7px;padding:9px 16px;background:#34243ad9;color:#ffe5aa;font-size:14px;font-weight:600;border:1px solid #fff1ce59;border-radius:24px;touch-action:manipulation}
+#roomPlay svg{width:18px;height:18px}
+#roomPlay:hover{background:#412c43}
+#world,.me-chip,.rail-button{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.ticket-modal{width:min(390px,94vw);padding:20px 22px;max-height:92dvh}
+.ticket-date{font-size:12px;color:#646959;margin-right:29px}
+.ticket-hero{padding:13px 0 10px}
+.ticket-details>div,.ticket-details b,.journal label{font-size:14px;color:#515748}
+.ticket-details>div{min-height:23px}
+.ticket-details span{color:#656957}
+#ticketMood{font:inherit;color:#355345;border:1px solid #c5cfbd;border-radius:7px;background:#e4ecdb;padding:5px 8px}
+.journal{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;margin:17px 0;text-align:left}
+.journal small{font-size:11px;color:#656957}
+#reflection{grid-column:1/-1;background:#fffaf0;border:1px solid #d3cdbb;border-radius:8px;resize:vertical;width:100%;min-height:80px;padding:9px 11px;color:#41473c;font-family:inherit;font-size:16px;line-height:1.5}
+#reflection:focus,#ticketMood:focus{outline:2px solid #889e79}
+.ticket-save{font-size:14px}
+@media(max-width:900px){#roomPlay:not([hidden]){bottom:105px;left:calc(50% - 91px);font-size:12px;padding:8px;gap:4px;transform:none}}
+@media(max-width:380px),(max-height:630px){#roomPlay:not([hidden]){left:50%;transform:translateX(-50%);bottom:auto;top:164px}}
+@media(max-height:550px){#roomPlay:not([hidden]){top:12px}.ticket-illustration,.ticket-foot{display:none}}
+.brand svg{width:153px;filter:drop-shadow(1px 3px 0 #533044) drop-shadow(0 1px 6px #23173066)}
+.scene-tab svg{width:22px;height:22px}
+.atlas{width:min(460px,95vw);padding:22px 16px 26px;border-radius:21px;background:#fff6e3;text-align:center}
+.atlas h2{margin:0 0 20px;font-size:21px;color:#41574e}
+.routes{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 4px;background:linear-gradient(#dac799,#dac799) center/4px 80% no-repeat,linear-gradient(#dac799,#dac799) center/80% 4px no-repeat}
+.routes button{color:#fff9e8;background:#40857b;display:grid;justify-items:center;align-content:center;gap:6px;min-height:74px;border-radius:20px;font-weight:bold;font-size:14px}
+.routes button:first-child,.routes button:last-child{grid-column:2}
+.routes button:nth-child(2){grid-column:1;background:#ad5336}
+.routes button:nth-child(3){background:#774d67}
+.routes button:nth-child(4){background:#406f9d}
+.routes button:last-child{background:#94632d}
+.routes [aria-current=true]{outline:3px solid #f4b65d;outline-offset:2px}
+.routes button:hover{filter:brightness(1.15)}
+@media(max-width:900px){.brand svg{width:110px}.scene-switcher{width:min(96%,415px);justify-content:center}.scene-tab svg{width:15px;height:15px}.scene-tab{justify-content:center;flex:1;padding:8px 2px}}
+@media(max-width:360px){.scene-tab .scene-emoji,.scene-tab svg{display:none}.brand svg{width:94px}}
+
+.weather{z-index:4}
+@media(min-width:761px){.scene-switcher{top:50%;max-width:145px}.scene-tab{width:100%}}
+@media(max-width:900px){.scene-switcher{top:70px}.weather{top:114px}}
 
 

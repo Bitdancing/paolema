@@ -18,11 +18,17 @@ const outfits=[{id:'none',name:'轻装泡汤',emoji:'🌿',color:null},{id:'robe
 const heads=[{id:'none',name:'刚刚好',emoji:'✨'},{id:'horn',name:'羊角毛巾',emoji:'♨️'},{id:'towel',name:'小浴帽',emoji:'🧖'},{id:'yuzu',name:'柚子头顶',emoji:'🍊'},{id:'lotus',name:'莲叶帽子',emoji:'🪷'},{id:'bow',name:'小小蝴蝶结',emoji:'🎀'},{id:'cucumber',name:'黄瓜面膜',emoji:'🥒'}];
 const props=[{id:'none',name:'两手空空',emoji:'🤲'},{id:'milk',name:'冰牛奶',emoji:'🥛'},{id:'egg',name:'烤蛋一颗',emoji:'🥚'},{id:'watermelon',name:'一块西瓜',emoji:'🍉'},{id:'bucket',name:'小木水桶',emoji:'🪣'},{id:'fan',name:'松松蒲扇',emoji:'🍃'}];
 const collections={skin:skins,outfit:outfits,head:heads,prop:props};
-const scenes={spring:{title:'月见温泉',subtitle:'晚风刚好，水温也刚好',hint:'靠近温泉，按 E 泡一会儿',color:'#162a2b',mood:'慢慢放松'},sauna:{title:'暖木桑拿',subtitle:'出一点汗，心也松一些',hint:'走近长椅，按 E 坐下蒸一蒸',color:'#35251d',mood:'蒸去疲惫'},ice:{title:'雪夜冰房',subtitle:'凉爽一会儿，也是一种休息',hint:'踩踩软雪，按 E 感受冰凉',color:'#1d2a38',mood:'透一口凉气'},sand:{title:'暖沙小屋',subtitle:'把今天轻轻埋进温热的沙里',hint:'靠近沙浴池，按 E 试试看',color:'#38281f',mood:'躺进暖乎乎里'}};
-let data={skin:'white',outfit:'none',head:'horn',prop:'none',action:'idle',scene:'spring',name:'我的小蛋',mood:'慢慢放松',sound:false,reduced:false,pokeSound:true,discoveries:[]};
+const scenes={plaza:{title:'月见广场',subtitle:'四条小路，通往四种温柔',hint:'中央广场 · 四条小路通往四处温泉',color:'#352a42',mood:'慢慢放松'},spring:{title:'月见温泉',subtitle:'晚风刚好，水温也刚好',hint:'靠近温泉，按 E 泡一会儿',color:'#162a2b',mood:'慢慢放松'},sauna:{title:'暖木桑拿',subtitle:'出一点汗，心也松一些',hint:'走近长椅，按 E 坐下蒸一蒸',color:'#35251d',mood:'蒸去疲惫'},ice:{title:'雪夜冰房',subtitle:'凉爽一会儿，也是一种休息',hint:'踩踩软雪，按 E 感受冰凉',color:'#1d2a38',mood:'透一口凉气'},sand:{title:'暖沙小屋',subtitle:'把今天轻轻埋进温热的沙里',hint:'靠近沙浴池，按 E 试试看',color:'#38281f',mood:'躺进暖乎乎里'}};
+let data={skin:'white',outfit:'none',head:'horn',prop:'none',action:'idle',scene:'plaza',name:'我的小蛋',mood:'慢慢放松',sound:true,reduced:false,pokeSound:true,discoveries:[]};
 try{data={...data,...JSON.parse(localStorage.getItem('paolema-save')||'{}')}}catch{}
 data.pokeSound??=true;data.discoveries=Array.isArray(data.discoveries)?data.discoveries:[];
-data.sound=false;
+data.sound=data.ambientEnabled!==false;
+let audioReady=false;
+function unlockAudio(){
+ if(!audioReady){audioReady=true;if(data.sound)startAudio()}
+ if(audioCtx?.state==='suspended')audioCtx.resume()
+}
+for(const event of ['pointerdown','pointerup','keydown'])window.addEventListener(event,unlockAudio,true);
 let category='skin',elapsed=0,lastFrame=0,toastTimer=0,orbSpin=0,moodShown=false,walkUntil=0,actionStarted=performance.now(),relaxPoints=0;
 const startedAt=Date.now();
 function elapsedMinutes(){return Math.floor((Date.now()-startedAt)/60000)}
@@ -38,7 +44,9 @@ function makeGrid(){const all=collections[category];$('#wardrobeGrid').innerHTML
 $$('.custom-tab').forEach(b=>b.addEventListener('click',()=>{category=b.dataset.category;$$('.custom-tab').forEach(t=>t.classList.toggle('active',t===b));makeGrid()}));
 function showCloset(){clearShell();syncAvatar();category=human()?'person':'skin';$$('.custom-tab').forEach(t=>t.classList.toggle('active',t.dataset.category===category));makeGrid();updateIdentity();openOverlay('closetOverlay')}
 
-$('#openCloset').onclick=showCloset;$('#openClosetRail').onclick=showCloset;$('#doneCloset').onclick=()=>closeOverlay('closetOverlay');$('#spinEgg').onclick=()=>{orbSpin+=360;$('#previewEgg').animate([{transform:`rotateY(${orbSpin-360}deg)`},{transform:`rotateY(${orbSpin}deg)`}],{duration:700,easing:'cubic-bezier(.2,.8,.2,1)'})};
+$('#pokeAvatar').onclick=()=>poke();
+$('#openClosetRail').onclick=showCloset;
+$('#doneCloset').onclick=()=>closeOverlay('closetOverlay');
 
 const people=[
  {id:'mocha',name:'栗子',desc:'栗色短发',color:'#ffc398',hair:0x58302c,emoji:'🧑'},
@@ -155,17 +163,76 @@ function updateEgg(){
  drop=ball(body,human()?.455:.518,.37,human()?.372:.45,.054,.092,.049,0x58d6ee);
  updateIdentity()
 }
-function updateTicket(){const d=new Date();const mins=Math.min(999,elapsedMinutes());$('#ticketDate').textContent=`${d.getMonth()+1}月${d.getDate()}日 · 深夜`;$('#ticketName').textContent=look().name;$('#ticketTime').textContent=`${String(mins).padStart(2,'0')} 分钟`;$('#ticketPlace').textContent=scenes[data.scene]?.title||'月见温泉';$('#ticketMood').textContent=data.mood||'慢慢放松';const s=look();$('#ticketEgg').style.background=skinGradient(s)}
+const note=$('#reflection'),moodField=$('#ticketMood');
+let ticketDay='';
+function readToday(){
+ const d=new Date(),day=d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日';
+ if(day===ticketDay)return;
+ ticketDay=day;
+ let entry={};
+ try{entry=JSON.parse(localStorage.getItem('paolema-day-'+day)||'{}')||{}}catch{}
+ data.mood=entry.mood||'慢慢放松';
+ note.value=entry.note||'';
+ $('#ticketDate').textContent=day;
+ $('#relaxDescription').textContent=data.mood;
+ $('#relaxTitle').textContent='今日心情';
+ $('#noteStatus').textContent=note.value.length+' / 160';
+ moodField.value=data.mood;
+}
+function recordToday(){
+ const entry={mood:data.mood,note:note.value};
+ let status='已存本机';
+ try{localStorage.setItem('paolema-day-'+ticketDay,JSON.stringify(entry))}catch{status='未保存，请下载'}
+ $('#noteStatus').textContent=status+' · '+note.value.length+' / 160';
+ $('#relaxDescription').textContent=data.mood;
+}
+note.oninput=recordToday;
+moodField.onchange=()=>{data.mood=moodField.value;recordToday();save()};
+setInterval(()=>{if(!$('#ticketOverlay').classList.contains('open'))readToday()},30000);
+function updateTicket(){
+ if(!$('#ticketOverlay').classList.contains('open'))readToday();
+ $('#ticketName').textContent=look().name;
+ $('#ticketTime').textContent=String(Math.min(999,elapsedMinutes())).padStart(2,'0')+' 分钟';
+ $('#ticketPlace').textContent=scenes[data.scene].title;
+ moodField.value=data.mood;
+ $('#ticketEgg').style.background=skinGradient(look());
+}
+function noteLines(ctx){
+ const lines=[];
+ ctx.font='15px sans-serif';
+ const segmenter=Intl.Segmenter?new Intl.Segmenter('zh'):null;
+ for(const paragraph of note.value.trim().split('\n')){
+  let line='';
+  for(const item of segmenter?segmenter.segment(paragraph):paragraph){
+   const char=item.segment||item;
+   if(line&&ctx.measureText(line+char).width>362){lines.push(line);line=''}
+   line+=char
+  }
+  lines.push(line)
+ }
+ return lines
+}
 $('#ticketBtn').onclick=()=>{updateTicket();openOverlay('ticketOverlay')};
 $('#chooseMood').onclick=()=>{closeOverlay('settingsOverlay');openOverlay('moodOverlay')};
-$('#relaxCard').addEventListener('click',e=>{if(e.target.closest('#closeRelax'))return;openOverlay('moodOverlay')});$('#settingsTicket').onclick=()=>{closeOverlay('settingsOverlay');updateTicket();openOverlay('ticketOverlay')};$('#ticketDate').textContent='今晚';
-$('#saveTicket').onclick=()=>{const c=document.createElement('canvas'),x=c.getContext('2d');c.width=900;c.height=1250;x.scale(2,2);x.fillStyle='#f5f1e7';x.fillRect(0,0,450,625);x.fillStyle='#66755d';x.font='bold 15px sans-serif';x.fillText('♨  泡了吗',30,36);x.textAlign='right';x.fillStyle='#9a9786';x.font='12px sans-serif';x.fillText($('#ticketDate').textContent,420,36);x.setLineDash([4,5]);x.strokeStyle='#c9c3b2';x.beginPath();x.moveTo(28,52);x.lineTo(422,52);x.stroke();x.setLineDash([]);x.textAlign='center';x.fillStyle='#899779';x.font='13px sans-serif';renderer.render(world,camera);{let w=canvas.width,h=canvas.height,sw=Math.min(w,h*1.8),sh=Math.min(h,sw*.65);x.drawImage(canvas,(w-sw)/2,(h-sh)/2,sw,sh,225-91*sw/sh,65,182*sw/sh,182)};x.fillText('今 日 泡 汤 小 票',225,274);x.fillStyle='#40483c';x.font='bold 28px sans-serif';x.fillText('辛苦啦，'+($('#ticketName').textContent||'小蛋'),225,312);x.fillStyle='#898a7d';x.font='14px sans-serif';x.fillText('谢谢你，今天也有好好照顾自己。',225,340);let rows=[['本次停留',$('#ticketTime').textContent],['今日去处',$('#ticketPlace').textContent],['今天的心情',$('#ticketMood').textContent]];x.setLineDash([4,5]);x.beginPath();x.moveTo(28,365);x.lineTo(422,365);x.moveTo(28,463);x.lineTo(422,463);x.stroke();x.setLineDash([]);rows.forEach((r,i)=>{x.textAlign='left';x.fillStyle='#969384';x.font='13px sans-serif';x.fillText(r[0],42,392+i*29);x.textAlign='right';x.fillStyle='#535b4d';x.font='bold 13px sans-serif';x.fillText(r[1],408,392+i*29)});x.textAlign='center';x.fillStyle='#7f826e';x.font='13px sans-serif';x.fillText('水会记得月亮，身体会记得放松。',225,493);x.fillStyle='#9a9887';x.fillText('明天的事情，明天再说 ♡',225,518);x.fillStyle='#aca997';x.font='bold 10px sans-serif';x.fillText('TAKE IT SLOW · 泡了吗',225,596);let a=document.createElement('a');a.download='泡了吗-今日泡汤小票.png';a.href=c.toDataURL('image/png');a.click();showToast('小票收好啦，今晚也辛苦了 ♡')};
-$('#photoBtn').onclick=()=>{renderer.render(world,camera);canvas.toBlob(blob=>{if(!blob){showToast('这台设备暂时无法保存照片');return}const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`泡了吗-${new Date().toISOString().slice(0,10)}.png`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);showToast('把今晚的温柔收好啦 📷')},'image/png')};
+$('#relaxCard').addEventListener('click',e=>{if(e.target.closest('#closeRelax'))return;openOverlay('moodOverlay')});$('#settingsTicket').onclick=()=>{closeOverlay('settingsOverlay');updateTicket();openOverlay('ticketOverlay')};
+$('#saveTicket').onclick=()=>{updateTicket();const c=document.createElement('canvas'),x=c.getContext('2d');const lines=noteLines(x),hasNote=!!note.value.trim(),height=hasNote?572+lines.length*23:625;
+ c.width=900;c.height=height*2;x.scale(2,2);x.fillStyle='#f5f1e7';x.fillRect(0,0,450,height);x.fillStyle='#66755d';x.font='bold 15px sans-serif';x.fillText('♨  泡了吗',30,36);x.textAlign='right';x.fillStyle='#9a9786';x.font='12px sans-serif';x.fillText($('#ticketDate').textContent,420,36);x.setLineDash([4,5]);x.strokeStyle='#c9c3b2';x.beginPath();x.moveTo(28,52);x.lineTo(422,52);x.stroke();x.setLineDash([]);x.textAlign='center';x.fillStyle='#899779';x.font='13px sans-serif';renderer.render(world,camera);{let w=canvas.width,h=canvas.height,sw=Math.min(w,h*1.8),sh=Math.min(h,sw*.65);x.drawImage(canvas,(w-sw)/2,(h-sh)/2,sw,sh,225-91*sw/sh,65,182*sw/sh,182)};x.fillText('今 日 泡 汤 小 票',225,274);x.fillStyle='#40483c';x.font='bold 28px sans-serif';x.fillText('辛苦啦，'+($('#ticketName').textContent||'小蛋'),225,312);x.fillStyle='#898a7d';x.font='14px sans-serif';x.fillText('谢谢你，今天也有好好照顾自己。',225,340);let rows=[['本次停留',$('#ticketTime').textContent],['今日去处',$('#ticketPlace').textContent],['今天的心情',moodField.value]];x.setLineDash([4,5]);x.beginPath();x.moveTo(28,365);x.lineTo(422,365);x.moveTo(28,463);x.lineTo(422,463);x.stroke();x.setLineDash([]);rows.forEach((r,i)=>{x.textAlign='left';x.fillStyle='#969384';x.font='13px sans-serif';x.fillText(r[0],42,392+i*29);x.textAlign='right';x.fillStyle='#535b4d';x.font='bold 13px sans-serif';x.fillText(r[1],408,392+i*29)});x.textAlign='center';x.fillStyle='#7f826e';x.font='13px sans-serif';if(hasNote){
+ x.textAlign='left';x.fillText('今天的感受',42,491);
+ x.fillStyle='#41473c';x.font='15px sans-serif';
+ lines.forEach((line,i)=>x.fillText(line,42,519+i*23));
+ x.textAlign='center'
+ }else{x.fillText('水会记得月亮，身体会记得放松。',225,493);x.fillStyle='#9a9887';x.fillText('明天的事情，明天再说 ♡',225,518)}x.fillStyle='#aca997';x.font='bold 10px sans-serif';x.fillText('TAKE IT SLOW · 泡了吗',225,height-29);let a=document.createElement('a');a.download='泡了吗-'+ticketDay+'.png';a.href=c.toDataURL('image/png');a.click();showToast('小票收好啦，今晚也辛苦了 ♡')};
 $('#settingsBtn').onclick=()=>openOverlay('settingsOverlay');
-function updateSound(){data.sound=!data.sound;$('#soundBtn').innerHTML=`<i data-lucide="${data.sound?'volume-2':'volume-x'}"></i>`;$('#soundBtn').title=data.sound?'关闭环境音':'打开环境音';$('#soundBtn').setAttribute('aria-label',$('#soundBtn').title);$('#soundToggle').classList.toggle('on',data.sound);if(window.lucide)window.lucide.createIcons({attrs:{'stroke-width':1.7}});if(data.sound)startAudio();else stopAudio();save()}
+function updateSound(){
+ data.ambientEnabled=data.sound=!data.sound;
+ if(data.sound)startAudio();else stopAudio();
+ renderSound();save()
+}
+function renderSound(){$('#soundBtn').innerHTML=`<i data-lucide="${data.sound?'volume-2':'volume-x'}"></i>`;$('#soundBtn').title=data.sound?'关闭环境音':'打开环境音';$('#soundBtn').setAttribute('aria-label',$('#soundBtn').title);$('#soundToggle').classList.toggle('on',data.sound);if(window.lucide)window.lucide.createIcons({attrs:{'stroke-width':1.7}});}
 $('#soundBtn').onclick=updateSound;$('#settingSound').onclick=updateSound;$('#settingReduced').onclick=()=>{data.reduced=!data.reduced;$('#reducedToggle').classList.toggle('on',data.reduced);showToast(data.reduced?'已经把动效调得更轻柔':'轻轻的水波和热气回来了');save()};$('#soundToggle').classList.toggle('on',data.sound);$('#reducedToggle').classList.toggle('on',data.reduced);
 let audioCtx,ambience;
 const landscapes={
+ plaza:{cutoff:540,level:.046,interval:1.7},
  spring:{cutoff:830,level:.075,interval:1.3},
  sauna:{cutoff:460,level:.066,interval:.72},
  ice:{cutoff:1350,level:.043,interval:4.6},
@@ -212,7 +279,7 @@ function startAudio(){
   function accent(){
    if(sound!==ambience)return;
    const at=ctx.currentTime+.02,rand=Math.random;
-   if(k==='spring'){
+   if(k==='plaza')play(at,.9,.013,.018,660,658);else if(k==='spring'){
     const f=260+rand()*170;
     play(at,.16,.031,.017,f,2.4*f);
     if(rand()<.54)play(at+.12,.13,.018,.012,f*1.26,f*3);
@@ -230,6 +297,11 @@ function startAudio(){
    }
    sound.timer=setTimeout(accent,cfg.interval*(600+rand()*950))
   }
+  sound.effect=()=>{
+   const at=ctx.currentTime;
+   if(k==='sauna')play(at,2.6,.12,.13,4000,760,true);
+   if(k==='ice'){play(at,.3,.045,.05,280,1100,true);play(at+.38,.24,.12,.017,1500,240,true)}
+  };
   sound.timer=setTimeout(accent,420)
  }catch{stopAudio();showToast('当前浏览器不支持环境音，其他功能正常可用')}
 }
@@ -245,13 +317,13 @@ function stopAudio(){
 }
 
 function showMood(){moodShown=true;openOverlay('moodOverlay')}
-$$('.mood-options button').forEach(b=>b.onclick=()=>{data.mood=b.dataset.mood;$('#relaxTitle').textContent=b.dataset.mood==='今天好累'?'把疲惫留在水里':b.dataset.mood==='想安静一下'?'静静待一会儿就好':b.dataset.mood==='想发发呆'?'今晚的温泉很温柔':'把开心也泡热一点';$('#relaxDescription').textContent=`你的心情是 ${b.dataset.icon} ${b.dataset.mood}`;closeOverlay('moodOverlay');save();showToast('谢谢告诉我，今晚好好照顾自己 ♡')});$('#skipMood').onclick=()=>{closeOverlay('moodOverlay')};$('#closeRelax').onclick=()=>$('#relaxCard').classList.add('hidden');
+$$('.mood-options button').forEach(b=>b.onclick=()=>{readToday();data.mood=b.dataset.mood;recordToday();$('#relaxTitle').textContent=b.dataset.mood==='今天好累'?'把疲惫留在水里':b.dataset.mood==='想安静一下'?'静静待一会儿就好':b.dataset.mood==='想发发呆'?'今晚的温泉很温柔':'把开心也泡热一点';$('#relaxDescription').textContent=`你的心情是 ${b.dataset.icon} ${b.dataset.mood}`;closeOverlay('moodOverlay');save();showToast('谢谢告诉我，今晚好好照顾自己 ♡')});$('#skipMood').onclick=()=>{closeOverlay('moodOverlay')};$('#closeRelax').onclick=()=>$('#relaxCard').classList.add('hidden');
 
 let joystick={x:0,y:0,px:0,py:0,active:false};const keySet=new Set(),joy=$('#mobileMove'),stick=new T.Vector2();
 let goal=null,zoom=1,clock=0,phase=0,spin=0,turn=0;
-const sceneActions={spring:['泡个澡','水温正好，泡一会儿吧','42°'],sauna:['蒸桑拿','额头开始冒汗啦','75°'],ice:['降降温','凉得打了个哆嗦','6°'],sand:['钻进沙','埋好啦，只露一张脸','39°']};
+const sceneActions={plaza:['看地图','选一处喜欢的地方','18°'],spring:['泡个澡','水温正好，泡一会儿吧','42°'],sauna:['蒸桑拿','额头开始冒汗啦','75°'],ice:['降降温','凉得打了个哆嗦','6°'],sand:['钻进沙','埋好啦，只露一张脸','39°']};
 
-const roomsMood={
+const roomsMood={plaza:{icon:'compass',name:'月光灯笼',action:'wave',hint:'在广场向灯笼挥挥手',lines:['今晚的风很舒服','四条小路都亮着灯','想先去哪一个地方呢','慢慢走也没关系'],tones:[330,440,554]},
  spring:{icon:'waves',name:'月光水滴',action:'wave',hint:'和水里的小黄鸭打招呼',lines:['暖洋洋，快要漂起来了','咕噜！谁碰了我的肚皮？','再泡五分钟嘛','小黄鸭，挪一点点呀'],tones:[385,712,560]},
  sauna:{icon:'flame',name:'炭火之心',action:'sit',hint:'蒸过桑拿，坐下来歇歇',lines:['好热，我的脸红了吗？','嘶，快帮我扇扇风','我闻到蛋香了……','蒸得软绵绵的'],tones:[230,310,204]},
  ice:{icon:'snowflake',name:'六角雪花',action:'soak',hint:'在冰雪房里降降温',lines:['阿嚏！鼻尖冻住啦','哇，你的手好暖','抖抖抖，抱紧我','清醒了！一点也不困了'],tones:[1047,1568,1318]},
@@ -265,7 +337,7 @@ let expires=0,poked=-5000,pokeIndex=0,lastRoom='',voice,steamed=false;
 data.pokeSound??=true;
 data.discoveries=Object.keys(roomsMood).filter(id=>Array.isArray(data.discoveries)&&data.discoveries.includes(id));
 function updateCollection(){
- $('#collectionCount b').textContent=data.discoveries.length+' / 4';
+ $('#collectionCount b').textContent=data.discoveries.length+' / 5';
  $('#keepsakes').innerHTML=Object.entries(roomsMood).map(([id,r])=>{
  const got=data.discoveries.includes(id);
  return '<button class="souvenir '+(got?'found':'')+'" data-visit="'+id+'"><i data-lucide="'+r.icon+'"></i><span><strong>'+scenes[id].title+'</strong><small>'+(got?r.name:r.hint)+'</small></span><i data-lucide="'+(got?'check':'chevron-right')+'"></i></button>'
@@ -279,8 +351,8 @@ function discover(a){
  if(data.scene==='sauna'&&a==='soak')steamed=true;
  if(a!==r.action||data.discoveries.includes(data.scene)||(data.scene==='sauna'&&!steamed))return;
  data.discoveries.push(data.scene);
- $('#collectionCount b').textContent=data.discoveries.length+' / 4';
- showToast('收到了「'+r.name+'」'+(data.discoveries.length===4?'  四件纪念都集齐啦！':''));
+ $('#collectionCount b').textContent=data.discoveries.length+' / 5';
+ showToast('收到了「'+r.name+'」'+(data.discoveries.length===5?'  五件纪念都集齐啦！':''));
 }
 function say(text,icon){
  $('#thoughtText').textContent=text;$('#thoughtMood').textContent=icon;
@@ -390,7 +462,7 @@ function changeForm(now,scale,dt,k,soaking,closet){
  const since=now-poked;
  if(transformKind&&now>=transformUntil){clearShell();say('嘿，又圆回来啦！','♡')}
  if(!transformKind&&since>3800)taps=0;
- const heat=soaking?{spring:.88,sauna:1,ice:-.94,sand:.55}[k]:0;
+ const heat=soaking?{plaza:0,spring:.88,sauna:1,ice:-.94,sand:.55}[k]:0;
  warmth+=(heat-warmth)*(1-Math.exp(-dt*.45));
  shell.material.color.set(shell.material.userData.base||0xffffff).lerp(new T.Color(warmth>0?0xff7969:0x75bcff),closet?0:Math.abs(warmth)*(human()?.4:.86));
  shell.material.emissive.setHex(!human()&&data.skin==='century'?0x153422:0);
@@ -420,36 +492,100 @@ function changeForm(now,scale,dt,k,soaking,closet){
  pos.needsUpdate=true;poolGeo.computeVertexNormals();poolGeo.computeBoundingSphere()
 }
 
+let throwAt=-Infinity;
+const launch=new T.Vector3(),target=new T.Vector3(),playButton=$('#roomPlay');
+function playWithRoom(){
+ if(!roomTarget||performance.now()-throwAt<700)return;
+ const snow=data.scene==='ice';
+ throwAt=performance.now();
+ goal=null;
+ launch.copy(actor.position);launch.y+=.28;
+ target.copy(roomTarget.position);target.y+=snow?1.6:1.72;
+ if(snow)setAction('wave',false);
+ else setAction('soak',false);
+ say(snow?'接住啦！换你扔！':'嘶啦，热气扑到脸上啦！',snow?'❄':'♨');
+ ambience?.effect()
+}
+playButton.onclick=playWithRoom;
+function animateRoom(now){
+ if(!roomTarget)return;
+ const mobile=camera.aspect<.65;
+ roomTarget.position.x=mobile?-1.58:data.scene==='ice'?-2.52:-3.36;
+ const age=(now-throwAt)/1000,ice=data.scene==='ice',flight=.4;
+ const u=(age-flight)/(ice?.82:2.7);
+ projectile.visible=!data.reduced&&age>=0&&age<flight;
+ if(projectile.visible){
+  const f=age/flight;
+  projectile.position.lerpVectors(launch,target,f);
+  projectile.position.y+=4*f*(1-f)*1.7
+ }
+ roomBurst.visible=u>=0&&u<1;
+ if(ice)roomTarget.rotation.z=roomBurst.visible&&!data.reduced?.18*sin(u*pi*4)*(1-u):0;
+ if(!roomBurst.visible)return;
+ const t=data.reduced?.4:u;
+ roomBurst.position.copy(target);
+ roomBurst.children.forEach((o,i)=>{
+  const a=i*2.4,r=(.65+i%5*.28)*t;
+  o.position.set(cos(a)*r,ice?t*(3+i%4-7*t):t*(1.5+i%5*.58),sin(a)*r+.35);
+  if(ice)o.scale.setScalar(.09*(1-u));
+  else{o.material.opacity=.42*(1-u);o.scale.setScalar(.96+t*2)}
+ })
+}
+let snapView=true;
+const viewPos=new T.Vector3(),sway=new T.Vector2();
+const bounds=()=>data.scene==='plaza'?{x:12.5,z:10.8}:{x:10,z:7.4};
+function destination(x,z){
+ const b=bounds();
+ return new T.Vector2(clamp(x,-b.x,b.x),clamp(z,data.scene==='plaza'?-b.z:-5,b.z));
+}
+function openMap(){
+ for(const b of $$('[data-travel]'))b.setAttribute('aria-current',String(b.dataset.travel===data.scene));
+ openOverlay('mapOverlay')
+}
+for(const b of $$('[data-travel]'))b.onclick=()=>{closeOverlay('mapOverlay');setScene(b.dataset.travel)};
+$('#mapBtn').onclick=openMap;
 function setScene(k){
+ snapView=true;sway.set(0,0);turn=0;actor.rotation.y=0;
+ keySet.clear();stick.set(0,0);
  clearShell();warmth=0;steamed=false;
+ if(!scenes[k])return;
  data.scene=k;let s=scenes[k];buildScene(k);
+ throwAt=-Infinity;
+ playButton.hidden=!roomTarget;
+ if(roomTarget){
+  playButton.innerHTML=k==='ice'?'<i data-lucide="snowflake"></i>打雪仗':'<i data-lucide="droplets"></i>浇炉石';
+  window.lucide.createIcons()
+ }
  $('#roomTitle').textContent=s.title;$('#roomSubtitle').textContent=s.subtitle;
  $('#weatherText').textContent=s.title;$('.weather span:last-child').textContent=sceneActions[k][2];
  $$('.scene-tab').forEach(b=>b.classList.toggle('active',b.dataset.scene===k));
  $('.action-btn[data-action=soak] span:last-child').textContent=sceneActions[k][0];
- actor.position.set(0,.5,0);if(data.sound)startAudio();
+ actor.position.set(0,.5,0);if(data.sound&&audioReady)startAudio();
  setAction(k==='spring'?'soak':'idle',false);
 }
 function inPool(p){return Math.hypot(p.x,p.z/.75)<4.48}
 function setAction(a,notice=true){
  const p=actor.position;
+ if(a==='soak'&&data.scene==='plaza'){openMap();return}
  if(a==='soak'&&data.scene==='spring'&&!inPool(p))p.set(0,.55,0);
  if((a==='lie'||a==='soak')&&data.scene==='sand'){p.x=clamp(p.x,-4,4);p.z=clamp(p.z,-2.24,2.24)}
 
  goal=null;actionStarted=performance.now();data.action=a;
  $$('.action-btn').forEach(b=>b.classList.toggle('active',b.dataset.action===a));
- if(notice&&a==='soak')say(sceneActions[data.scene][1],'♡');if(notice)discover(a);
+ if(notice&&a==='soak')say(sceneActions[data.scene][1],'♡');
+ if(notice)discover(a);
  save()
 }
 $$('.action-btn').forEach(b=>b.onclick=()=>setAction(b.dataset.action));
 $$('.scene-tab').forEach(b=>b.onclick=()=>setScene(b.dataset.scene));
 window.addEventListener('keydown',e=>{
+ if(e.isComposing||e.target.matches?.('textarea,select,input,[contenteditable=true]'))return;
  const k=e.key.toLowerCase();
  if(k==='escape'){$$('.overlay.open').forEach(m=>closeOverlay(m.id));return}
  if($('.overlay.open'))return;
  if(['w','s','a','d','arrowleft','arrowright','arrowup','arrowdown'].includes(k)){keySet.add(k);e.preventDefault();goal=null}
  if(!e.repeat&&k==='e')setAction('soak');
- if(!e.repeat&&k==='c')showCloset()
+ if(!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.isComposing&&k==='c')showCloset()
 });
 window.addEventListener('keyup',e=>keySet.delete(e.key.toLowerCase()));
 window.addEventListener('blur',()=>{keySet.clear();stick.set(0,0)});
@@ -458,10 +594,17 @@ joy.onpointerdown=e=>{joy.setPointerCapture(e.pointerId);goal=null;steer(e)};
 joy.onpointermove=e=>{if(joy.hasPointerCapture(e.pointerId))steer(e)};
 joy.onlostpointercapture=()=>{stick.set(0,0);joy.firstElementChild.style.transform=''};
 canvas.onpointerdown=e=>{
+ if(!e.isPrimary||e.button!==0||$('.overlay.open'))return;
+ canvas.setPointerCapture(e.pointerId);
+ e.preventDefault();
  const rc=new T.Raycaster();rc.setFromCamera(new T.Vector2(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight),camera);
  if(rc.intersectObject(transformKind?split:body,true).length){poke();return}
+ if(roomTarget&&rc.intersectObject(roomTarget,true).length){playWithRoom();return}
  let hit=rc.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),new T.Vector3());
- if(hit)goal=new T.Vector2(clamp(hit.x,-7,7),clamp(hit.z,-5,5));
+ for(const g of gates)if(g.visible&&rc.intersectObject(g,true).length){
+  goal=destination(g.position.x,g.position.z);return
+ }
+ if(hit)goal=destination(hit.x,hit.z);
 };
 function resize(){
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));renderer.setSize(innerWidth,innerHeight,false);
@@ -471,13 +614,18 @@ window.addEventListener('resize',resize);
 function move(dt){
  let axis=(a,b)=>Number(keySet.has(a)||keySet.has(b));
  let v=stick.clone();v.x+=axis('d','arrowright')-axis('a','arrowleft');v.y+=axis('s','arrowdown')-axis('w','arrowup');
- let p=actor.position,old=p.clone(),radius=7;
+ let p=actor.position,old=p.clone();
  if(goal){v.set(goal.x-p.x,goal.y-p.z);if(v.length()<.08){v.set(0,0);goal=null}else v.normalize()}
  if(v.length()<.09)return false;
  if(data.action!=='idle'){let dest=goal;setAction('idle',false);goal=dest}
  v.clampLength(0,1).multiplyScalar(goal?Math.min(dt*3.6,Math.hypot(goal.x-p.x,goal.y-p.z)):dt*3.6);
  p.x+=v.x;p.z+=v.y;
- p.x=clamp(p.x,-radius,radius);p.z=clamp(p.z,-5,5);
+ const point=destination(p.x,p.z);p.x=point.x;p.z=point.y;
+ for(const g of gates){
+  if(Math.hypot(p.x-g.position.x,p.z-g.position.z)<1.38){
+   setScene(g.userData.dest);return false
+  }
+ }
  if(old.distanceTo(p)<.0001){goal=null;return false}
  turn=Math.atan2(v.x,v.y);phase+=dt*(!human()&&data.skin==='quail'?17:10);
  return true
@@ -530,20 +678,37 @@ arms[0].rotation.z=waterOn&&soaking?-.64:0;
  if(water){
  circles.forEach(r=>r.visible=waterOn);water.material.uniforms.time.value=t;duck.position.y=.058*sin(t*2);duck.rotation.z=.104*cos(t*2);duck.position.x+=(1.44+Math.max(0,1.25-Math.hypot(p.x-1.44,p.z-.62))*1.28-duck.position.x)*approach;
  circles.forEach((o,i)=>{let f=(t*.37+i/3)%1;o.position.set(p.x,.018,p.z);o.scale.setScalar((.6+f*1.08)*scale);o.material.opacity=.67*(1-f)})}
- steam.forEach((o,i)=>{o.visible=k!=='ice'&&k!=='sand';let u=(t*.218+i*.17)%1;o.position.y=.11+u*1.35;o.material.opacity=(soaking?.36:.225)*sin(u*pi)});
- flakes.forEach((o,i)=>{o.visible=k==='spring'||k==='ice';o.position.y=4.5-(t*.51+i*.83)%4.46;o.rotation.z=t+i;o.rotation.x=i+t});
- let height=k==='spring'?.76:.94;
- let narrow=camera.aspect<.86,camX=p.x*(narrow?1:.91),dist=8.45+(narrow?clamp(4.74/camera.aspect-8.4,1,6.4):0);
- camera.position.set(camX,height+dist*(narrow?.362:.32),p.z+dist);camera.lookAt(camX,height,p.z);
+ steam.forEach((o,i)=>{o.visible=k==='spring'||k==='sauna';let u=(t*.218+i*.17)%1;o.position.y=.11+u*1.35;o.material.opacity=(soaking?.36:.225)*sin(u*pi)});
+ flakes.forEach((o,i)=>{o.visible=k==='spring'||k==='ice'||k==='plaza';o.position.y=4.5-(t*.51+i*.83)%4.46;o.rotation.z=t+i;o.rotation.x=i+t});
+ const plaza=k==='plaza',narrow=camera.aspect<.86;
+ const height=plaza?.94:k==='spring'?.76:.94;
+ const distance=(plaza?11.7:8.45)+(narrow?clamp(4.74/camera.aspect-8.4,1,6.4):0);
+ const ease=1-Math.exp(-dt*5);
+ const drift=moving&&!data.reduced?1:0;
+ sway.x+=(drift*sin(turn)-sway.x)*ease;
+ sway.y+=(drift*cos(turn)-sway.y)*ease;
+ const speed=sway.length();
+ viewPos.set(p.x-.78*sway.x,height+distance*(plaza?(narrow?.48:.34):narrow?.362:.32)+.34*speed,p.z+distance+.86*speed+.36*sway.y);
+ if(snapView||data.reduced)camera.position.copy(viewPos);
+ else camera.position.lerp(viewPos,1-Math.exp(-dt*8));
+ snapView=false;
+ camera.lookAt(p.x+sway.x*.5,height,p.z+sway.y*.58);
+ for(const gate of gates)gate.visible=gate.position.z-p.z<distance*.53;
+
+
+
+
+ animateRoom(now);
   changeForm(now,scale,dt,k,soaking,closet);positionBubble(now,scale);
  if(closet){spin*=1-3.7*dt;drawPreview()}
  renderer.render(world,camera);
  requestAnimationFrame(animate)
 }
+renderSound();
 syncAvatar();updateCollection();resize();updateEgg();setScene(data.scene);requestAnimationFrame(animate);
 
 $('#roomInfo').onclick=()=>openOverlay('moodOverlay');
-$('.brand').onclick=e=>{e.preventDefault();setScene('spring')};
+$('.brand').onclick=e=>{e.preventDefault();setScene('plaza')};
 $('#soundBtn').onclick=updateSound;
 document.querySelectorAll('button[aria-label]').forEach(b=>b.title=b.getAttribute('aria-label'))
 

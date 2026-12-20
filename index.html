@@ -12,13 +12,20 @@
 </head>
 <body>
   <main class="game" id="game">
-    <canvas id="world" aria-label="《泡了吗》的夜间露天温泉 3D 场景"></canvas>
+    <canvas id="world" aria-label="《泡了吗》的月见温泉乡 3D 地图"></canvas>
     <div class="world-vignette" aria-hidden="true"></div>
 
     <header class="topbar">
-      <a class="brand" href="#" aria-label="泡了吗主页"><span class="brand-icon"><span></span></span><span class="brand-copy"><b>泡了吗</b><small>今晚也给自己放个假</small></span></a>
+      <a class="brand" href="#" aria-label="泡了吗，回到中央广场">
+       <svg viewBox="0 0 158 58" aria-hidden="true" fill="none" stroke="#fff5d6" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round">
+        <g transform="rotate(-6 25 27)"><path d="M8 14l4 3M5 25l5 2M6 42l7-8M25 8q-2 9-9 14M23 15l20-1q2 22-4 21M22 23h11v7H22v8q0 7 12 6t12-5"/></g>
+        <path stroke="#ffda83" d="M56 11Q73 8 86 11L72 24q6 12 0 20-3 3-9-1"/>
+        <g transform="rotate(4 115 27)"><path d="M97 18l1 19 11-1V17l-12 1M117 10l19-1-3 17M121 17l-2 10h22q-1 24-11 17M115 36l15-1"/></g>
+        <path stroke-width="2" stroke="#ffdc87" d="M25 53Q66 47 112 52M145 6v9m-4-4h8"/><circle cx="151" cy="25" r="3.5" stroke-width="2"/>
+       </svg>
+      </a>
       <div class="weather"><i data-lucide="moon-star"></i><span id="weatherText">月色正好</span><span class="weather-divider"></span><i data-lucide="cloud-moon"></i><span>18°</span></div>
-      <div class="top-actions"><button class="icon-button sound-button" id="soundBtn" title="打开环境音" aria-label="打开环境音"><i data-lucide="volume-x"></i></button><button class="icon-button" id="settingsBtn" title="设置" aria-label="设置"><i data-lucide="settings-2"></i></button><button class="me-chip" id="openCloset"><span class="mini-egg" id="miniEgg"></span><span id="miniName">我的小蛋</span><i data-lucide="chevron-down"></i></button></div>
+      <div class="top-actions"><button class="icon-button sound-button" id="soundBtn" title="打开环境音" aria-label="打开环境音"><i data-lucide="volume-x"></i></button><button class="icon-button" id="settingsBtn" title="设置" aria-label="设置"><i data-lucide="settings-2"></i></button><button class="me-chip" id="pokeAvatar" aria-label="戳戳角色"><span class="mini-egg" id="miniEgg"></span><span id="miniName">我的小蛋</span></button></div>
     </header>
 
     <section class="room-card glass-card" aria-label="当前场景"><span class="live-dot"></span><div><strong id="roomTitle">月见温泉</strong><small id="roomSubtitle">晚风刚好，水温也刚好</small></div><button class="subtle-icon" id="roomInfo" aria-label="选择今日心情"><i data-lucide="smile"></i></button></section>
@@ -26,20 +33,34 @@
 
     <aside class="scene-switcher glass-card" aria-label="选择泡汤地点">
       <span class="switcher-label">去哪里放松</span>
-      <button class="scene-tab active" data-scene="spring"><span class="scene-emoji">♨</span><span>露天汤</span></button>
+      <button class="scene-tab" data-scene="plaza"><i data-lucide="landmark"></i><span>广场</span></button>
+      <button class="scene-tab" data-scene="spring"><span class="scene-emoji">♨</span><span>露天汤</span></button>
       <button class="scene-tab" data-scene="sauna"><span class="scene-emoji">♨</span><span>桑拿房</span></button>
       <button class="scene-tab" data-scene="ice"><span class="scene-emoji">❄</span><span>冰雪房</span></button>
       <button class="scene-tab" data-scene="sand"><span class="scene-emoji">☼</span><span>沙浴房</span></button>
     </aside>
 
-    <div class="scene-hints" id="sceneHints"><span class="hint-key">E</span><span id="hintText">靠近温泉，按 E 泡一会儿</span></div>
+    <button id="roomPlay" hidden><i data-lucide="droplets"></i><span></span></button>
     <div class="egg-thought" id="eggThought" aria-live="polite"><span id="thoughtMood">♡</span><strong id="thoughtText"></strong></div>
 
     <section class="relax-card glass-card" id="relaxCard"><div class="relax-icon"><i data-lucide="sparkles"></i></div><div class="relax-text"><strong id="relaxTitle">今日心情</strong><span id="relaxDescription">慢慢放松</span></div><button class="relax-close" id="closeRelax" aria-label="关闭提示"><i data-lucide="x"></i></button></section>
 
-    <nav class="action-dock glass-card" aria-label="角色动作"><span class="dock-label">做点什么</span><button class="action-btn active" data-action="idle"><span class="action-glyph">◌</span><span>发发呆</span></button><button class="action-btn" data-action="sit"><i data-lucide="armchair"></i><span>坐一会</span></button><button class="action-btn" data-action="soak"><span class="action-glyph">♨</span><span>泡个澡</span></button><button class="action-btn" data-action="lie"><i data-lucide="bed-single"></i><span>躺平啦</span></button><button class="action-btn" data-action="wave"><i data-lucide="hand"></i><span>打招呼</span></button></nav>
+    <nav class="action-dock glass-card" aria-label="角色动作"><span class="dock-label">做点什么</span><button class="action-btn active" data-action="idle"><span class="action-glyph">◌</span><span>发发呆</span></button><button class="action-btn" data-action="sit"><i data-lucide="armchair"></i><span>坐一会</span></button><button class="action-btn" id="mapBtnDock" data-action="soak"><span class="action-glyph">♨</span><span>地图</span></button><button class="action-btn" data-action="lie"><i data-lucide="bed-single"></i><span>躺平啦</span></button><button class="action-btn" data-action="wave"><i data-lucide="hand"></i><span>打招呼</span></button></nav>
 
-    <div class="right-rail"><button class="rail-button" id="openClosetRail" aria-label="换装"><i data-lucide="shirt"></i><span>换装</span></button><button class="rail-button" id="photoBtn" aria-label="拍照"><i data-lucide="camera"></i><span>拍照</span></button><button class="rail-button" id="ticketBtn" aria-label="泡汤小票"><i data-lucide="ticket"></i><span>小票</span></button></div>
+    <div class="right-rail"><button class="rail-button" id="openClosetRail" aria-label="换装"><i data-lucide="shirt"></i><span>换装</span></button><button class="rail-button" id="mapBtn" aria-label="地区地图"><i data-lucide="map"></i><span>地图</span></button><button class="rail-button" id="ticketBtn" aria-label="泡汤小票"><i data-lucide="ticket"></i><span>小票</span></button></div>
+    <div class="overlay" id="mapOverlay" aria-hidden="true">
+      <section class="atlas panel" role="dialog" aria-label="地区地图">
+        <button class="close-button ticket-close" data-close="mapOverlay" aria-label="关闭地图"><i data-lucide="x"></i></button>
+        <h2>月见温泉乡</h2>
+        <div class="routes">
+          <button data-travel="spring"><i data-lucide="waves"></i>露天温泉</button>
+          <button data-travel="sauna"><i data-lucide="flame"></i>桑拿房</button>
+          <button data-travel="plaza"><i data-lucide="landmark"></i>中央广场</button>
+          <button data-travel="ice"><i data-lucide="snowflake"></i>冰雪房</button>
+          <button data-travel="sand"><i data-lucide="sun"></i>沙浴房</button>
+        </div>
+      </section>
+    </div>
 
     <button class="mobile-joystick" id="mobileMove" aria-label="移动摇杆"><i data-lucide="move"></i><span></span></button>
     <div class="toast" id="toast" role="status"></div>
@@ -47,7 +68,13 @@
     <div class="overlay" id="closetOverlay" aria-hidden="true"><section class="panel closet-panel" role="dialog" aria-modal="true" aria-labelledby="closetTitle"><header class="panel-header"><div><span class="eyebrow">BATH CLUB</span><h2 id="closetTitle">我的小小更衣柜</h2><p></p></div><button class="close-button" data-close="closetOverlay" aria-label="关闭"><i data-lucide="x"></i></button></header><div id="avatarSwitch"><button data-avatar="person"><i data-lucide="user-round"></i>小人</button><button data-avatar="egg"><i data-lucide="egg"></i>蛋</button></div><div class="closet-preview"><div class="preview-orbit orbit-one"></div><div class="preview-orbit orbit-two"></div><div class="preview-egg" id="previewEgg"><span class="preview-face"><i></i><i></i><b></b></span><span class="preview-item"></span></div><div class="preview-caption"><strong id="previewName">白煮蛋</strong><span id="previewDesc">软乎乎的经典款</span></div><button class="spin-button" id="spinEgg" aria-label="转动角色"><i data-lucide="rotate-3d"></i></button></div><div class="custom-tabs" role="tablist"><button class="custom-tab active" data-category="skin">蛋的类型</button><button class="custom-tab" data-category="outfit">衣服</button><button class="custom-tab" data-category="head">头饰</button><button class="custom-tab" data-category="prop">小道具</button></div><div class="wardrobe-grid" id="wardrobeGrid"></div><footer class="panel-footer"><div class="save-status"><span class="save-dot"></span>搭配会自动保存</div><button class="primary-button" id="doneCloset">就穿这身 <i data-lucide="arrow-right"></i></button></footer></section></div>
 
     <div class="overlay" id="pocketOverlay" aria-hidden="true"><section class="settings-modal" role="dialog" aria-modal="true" aria-label="口袋纪念"><header class="panel-header"><h2>口袋纪念</h2><button class="close-button" data-close="pocketOverlay" aria-label="关闭"><i data-lucide="x"></i></button></header><div id="keepsakes"></div></section></div>
-    <div class="overlay" id="ticketOverlay" aria-hidden="true"><section class="ticket-modal" role="dialog" aria-modal="true" aria-labelledby="ticketHeading"><button class="close-button ticket-close" data-close="ticketOverlay" aria-label="关闭"><i data-lucide="x"></i></button><div class="ticket-top"><span class="ticket-brand"><span class="tiny-mark">♨</span> 泡了吗</span><span class="ticket-date" id="ticketDate"></span></div><div class="ticket-hero"><span class="ticket-illustration" id="ticketEgg"></span><span class="ticket-eyebrow">今日泡汤小票</span><h2 id="ticketHeading">辛苦啦，<b id="ticketName">泡泡蛋</b></h2><p>谢谢你，今天也有好好照顾自己。</p></div><div class="ticket-details"><div><span>本次停留</span><b id="ticketTime">00 分钟</b></div><div><span>今日去处</span><b id="ticketPlace">月见温泉</b></div><div><span>今天的心情</span><b id="ticketMood">慢慢放松</b></div></div><div class="ticket-note">水会记得月亮，身体会记得放松。<span>明天的事情，明天再说 ♡</span></div><button class="primary-button ticket-save" id="saveTicket"><i data-lucide="download"></i> 保存这份温柔</button><span class="ticket-foot">TAKE IT SLOW · 泡了吗</span></section></div>
+    <div class="overlay" id="ticketOverlay" aria-hidden="true"><section class="ticket-modal" role="dialog" aria-modal="true" aria-labelledby="ticketHeading"><button class="close-button ticket-close" data-close="ticketOverlay" aria-label="关闭"><i data-lucide="x"></i></button><div class="ticket-top"><span class="ticket-brand"><span class="tiny-mark">♨</span> 泡了吗</span><span class="ticket-date" id="ticketDate"></span></div><div class="ticket-hero"><span class="ticket-illustration" id="ticketEgg"></span><span class="ticket-eyebrow">今日泡汤小票</span><h2 id="ticketHeading">辛苦啦，<b id="ticketName">泡泡蛋</b></h2><p>谢谢你，今天也有好好照顾自己。</p></div><div class="ticket-details"><div><span>本次停留</span><b id="ticketTime">00 分钟</b></div><div><span>今日去处</span><b id="ticketPlace">月见温泉</b></div><div><span>今天的心情</span><select id="ticketMood" aria-label="今天的心情">
+<option>慢慢放松</option><option>今天好累</option><option>想安静一下</option><option>想发发呆</option><option>有点开心</option><option>很期待</option><option>有点难过</option><option>有点焦虑</option>
+</select></div></div>
+<div class="journal">
+<label for="reflection">今天的感受</label><small id="noteStatus"></small>
+<textarea maxlength="160" rows="3" id="reflection" placeholder="今天，哪一刻让你印象最深？"></textarea>
+</div><button class="primary-button ticket-save" id="saveTicket"><i data-lucide="download"></i> 下载今天的小票</button><span class="ticket-foot">TAKE IT SLOW · 泡了吗</span></section></div>
 
     <div class="overlay" id="moodOverlay" aria-hidden="true"><section class="mood-modal" role="dialog" aria-modal="true"><button class="close-button mood-close" data-close="moodOverlay" aria-label="关闭"><i data-lucide="x"></i></button><span class="mood-sparkle">✳</span><span class="eyebrow">TAKE A BREATH</span><h2>此刻的你，是什么心情？</h2><p>选一个最接近的就好，也可以什么都不选。</p><div class="mood-options"><button data-mood="今天好累" data-icon="😮‍💨"><span>😮‍💨</span>今天好累</button><button data-mood="想安静一下" data-icon="🌙"><span>🌙</span>想安静一下</button><button data-mood="想发发呆" data-icon="💬"><span>💬</span>想发发呆</button><button data-mood="有点开心" data-icon="🌼"><span>🌼</span>有点开心</button></div><button class="text-button" id="skipMood">先不选，进去泡泡看</button></section></div>
 
